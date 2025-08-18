@@ -1,5 +1,5 @@
-import { View, Text, Image } from "react-native";
-import React from "react";
+import { View, Text, Image, Alert } from "react-native";
+import React, { useState } from "react";
 import { images } from "../../constants/images";
 import { SafeAreaView } from "react-native-safe-area-context";
 // import { s } from "react-native-size-matters";
@@ -8,9 +8,9 @@ import { Button } from "react-native-paper";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
-// import {signInWithEmailAndPassword } from 'firebase/auth';
-// import {auth} from '../../config/firebaseConfig';
+// import { supabase } from '../'
 import  FlashMessage, {showMessage} from 'react-native-flash-message'
+import { supabase } from "@/lib/supabase";
 const schema = z.object({
   email: z
     .string()
@@ -21,7 +21,7 @@ const schema = z.object({
 });
 
 export default function SignInScreen({ navigation }) {
-
+  const [loading, setLoading] = useState(false)
   const {
     control,
     handleSubmit,
@@ -29,42 +29,45 @@ export default function SignInScreen({ navigation }) {
   } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
-      email: "",
-      password: "",
+      email: "kazem@kazem.",
+      password: "1111111",
     },
   });
 
    const onSubmit = async(data) => {
+
     console.log('data: ', data);
-  showMessage({
-        type: "danger",
-        message: '1111111'
-      })
-    try {
-
-      // const user = await signInWithEmailAndPassword( data.email , data.password )
-      // navigation.navigate("MainBottomTab")
-      // console.log('user: ', user);
-      
-    }catch(error){
-      let errorMessage = ""
-      console.log(error.code)
-      // if (error.code === "auth/user-not-found") {
-      //   errorMessage = "User not found"
-      // } else if ( error.code === "auth/invalid-credential" ) {
-      //   errorMessage = "Wrong email or password"
-      // } else {
-      //   errorMessage = "An error occurred during sign-in"
-      // }
-
-      showMessage({
-        type: "danger",
-        message: '1111111'
-      })
-
+     setLoading(true)
+    const { error } = await supabase.auth.signInWithPassword({
+      email: data.email,
+      password: data.password,
+    })
+    if (error) {
+      Alert.alert(error.message)
     }
+      
+    setLoading(false)
+
+
+
     
   };
+
+   async function signUpWithEmail() {
+    console.log('signUpWithEmail: ', signUpWithEmail);
+    setLoading(true)
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.signUp({
+      email: 'test@test.com',
+      password: '11111111',
+    })
+
+    if (error) Alert.alert(error.message)
+    if (!session) Alert.alert('Please check your inbox for email verification!')
+    setLoading(false)
+  }
   return (
     <SafeAreaView className="flex-1 bg-sky-700 justify-start items-center">
       <Text className="text-2xl font-bold bg-red-300 p border ">
@@ -126,7 +129,8 @@ export default function SignInScreen({ navigation }) {
         <Button
           mode="contained"
           className="my-1 "
-          onPress={() => navigation.navigate("SignUpScreen")}
+          onPress={()=>signUpWithEmail()}
+          // onPress={() => navigation.navigate("SignUpScreen")}
         >
           signup
         </Button>
